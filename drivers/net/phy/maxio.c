@@ -3,6 +3,7 @@
 
 #include <linux/bitops.h>
 #include <linux/clk.h>
+#include <linux/delay.h>
 #include <linux/module.h>
 #include <linux/phy.h>
 #include <linux/property.h>
@@ -15,6 +16,13 @@
 #define MAXIO_MAE0621A_PHYCR2		0x19
 #define MAXIO_MAE0621A_CLKOUT_125M	BIT(11)
 #define MAXIO_MAE0621A_CLKOUT_ENABLE	BIT(0)
+
+#define MAXIO_MAE0621A_STATUS_PAGE	0xa43
+#define MAXIO_MAE0621A_WORK_STATUS	0x1d
+#define MAXIO_MAE0621A_WORK_STATUS_RUN	BIT(5)
+#define MAXIO_MAE0621A_CLKMODE_PAGE	0xd92
+#define MAXIO_MAE0621A_CLKMODE		0x02
+#define MAXIO_MAE0621A_CLKMODE_FLIP	BIT(8)
 
 struct maxio_priv {
 	struct clk *clk;
@@ -29,6 +37,67 @@ static int maxio_read_page(struct phy_device *phydev)
 static int maxio_write_page(struct phy_device *phydev, int page)
 {
 	return __phy_write(phydev, MAXIO_PAGE_SELECT, page);
+}
+
+/*
+ * The MAE0621A-Q2C takes its clock either from a crystal or from an external
+ * 25 MHz clock source. If the PHY did not come up running (work status bit 5
+ * clear after a soft reset), the clock mode selection does not match the board: flip it and give
+ * the PHY time to restart with the other source.
+ *
+ * The page register is written back to 0 rather than restored, since the
+ * very first access after power-up may read back 0xffff.
+ */
+static int maxio_mae0621a_clk_init(struct phy_device *phydev)
+{
+	int ret, workmode, clkmode;
+
+	phy_lock_mdio_bus(phydev);
+
+	/* the PHY work status is only valid after a soft reset */
+	ret = __phy_write(phydev, MAXIO_PAGE_SELECT, 0);
+	if (ret)
+		goto out;
+
+	ret = __phy_modify(phydev, MII_BMCR, 0, BMCR_RESET);
+	if (ret)
+		goto out;
+
+	ret = __phy_write(phydev, MAXIO_PAGE_SELECT,
+			  MAXIO_MAE0621A_STATUS_PAGE);
+	if (ret)
+		goto out;
+
+	workmode = __phy_read(phydev, MAXIO_MAE0621A_WORK_STATUS);
+	if (workmode < 0) {
+		ret = workmode;
+		goto out;
+	}
+
+	if (workmode & MAXIO_MAE0621A_WORK_STATUS_RUN)
+		goto out;
+
+	ret = __phy_write(phydev, MAXIO_PAGE_SELECT,
+			  MAXIO_MAE0621A_CLKMODE_PAGE);
+	if (ret)
+		goto out;
+
+	clkmode = __phy_read(phydev, MAXIO_MAE0621A_CLKMODE);
+	if (clkmode < 0) {
+		ret = clkmode;
+		goto out;
+	}
+
+	ret = __phy_write(phydev, MAXIO_MAE0621A_CLKMODE,
+			  clkmode ^ MAXIO_MAE0621A_CLKMODE_FLIP);
+out:
+	__phy_write(phydev, MAXIO_PAGE_SELECT, 0);
+	phy_unlock_mdio_bus(phydev);
+
+	/* the PHY needs this long to settle on the new clock */
+	msleep(1000);
+
+	return ret;
 }
 
 static int maxio_mae0621a_probe(struct phy_device *phydev)
@@ -68,6 +137,18 @@ static int maxio_mae0621a_probe(struct phy_device *phydev)
 	return 0;
 }
 
+static int maxio_mae0621a_q2c_probe(struct phy_device *phydev)
+{
+	int ret;
+
+	ret = maxio_mae0621a_probe(phydev);
+	if (ret)
+		return ret;
+
+	/* after the PHY clock was enabled by the common probe */
+	return maxio_mae0621a_clk_init(phydev);
+}
+
 static int maxio_mae0621a_config_init(struct phy_device *phydev)
 {
 	struct maxio_priv *priv = phydev->priv;
@@ -88,12 +169,23 @@ static int maxio_mae0621a_config_init(struct phy_device *phydev)
 	return genphy_soft_reset(phydev);
 }
 
+static int maxio_mae0621a_q2c_config_init(struct phy_device *phydev)
+{
+	int ret;
+
+	ret = maxio_mae0621a_clk_init(phydev);
+	if (ret)
+		return ret;
+
+	return maxio_mae0621a_config_init(phydev);
+}
+
 static struct phy_driver maxio_drivers[] = {
 	{
 		PHY_ID_MATCH_EXACT(MAXIO_MAE0621A_Q2C_PHY_ID),
 		.name		= "Maxio MAE0621A-Q2C",
-		.probe		= maxio_mae0621a_probe,
-		.config_init	= maxio_mae0621a_config_init,
+		.probe		= maxio_mae0621a_q2c_probe,
+		.config_init	= maxio_mae0621a_q2c_config_init,
 		.suspend	= genphy_suspend,
 		.resume		= genphy_resume,
 		.read_page	= maxio_read_page,
