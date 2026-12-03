@@ -68,14 +68,14 @@
 			no-map;
 		};
 
-		/* Same region and layout as the vendor kernel's */
+		/*
+		 * The vendor kernel's ramoops dmesg zone, which it only writes
+		 * on panic: the console log survives a reset into vendor Nura.
+		 */
 		ramoops@7400000 {
 			compatible = "ramoops";
-			reg = <0x0 0x07400000 0x0 0x100000>;
-			record-size = <0x20000>;
-			console-size = <0x40000>;
-			ftrace-size = <0x80000>;
-			pmsg-size = <0x10000>;
+			reg = <0x0 0x07400000 0x0 0x30000>;
+			console-size = <0x30000>;
 		};
 	};
 };

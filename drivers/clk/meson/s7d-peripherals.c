@@ -40,8 +40,14 @@
 #define TS_CLK_CTRL				0x158
 #define AMFC_CLK_CTRL				0x194
 
+/*
+ * Never reparent on a rate request: several parents are PLLs that may be off
+ * (a reparent onto one stops e.g. the eMMC controller, whose registers then
+ * abort). Parents come from assigned-clock-parents instead.
+ */
 #define S7D_COMP_SEL(_name, _reg, _shift, _mask, _pdata, _table) \
-	MESON_COMP_SEL(s7d_, _name, _reg, _shift, _mask, _pdata, _table, 0, 0)
+	MESON_COMP_SEL(s7d_, _name, _reg, _shift, _mask, _pdata, _table, 0, \
+		       CLK_SET_RATE_NO_REPARENT)
 
 #define S7D_COMP_DIV(_name, _reg, _shift, _width) \
 	MESON_COMP_DIV(s7d_, _name, _reg, _shift, _width, 0, CLK_SET_RATE_PARENT)

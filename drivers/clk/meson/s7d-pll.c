@@ -215,7 +215,8 @@ S7D_PLL(hifi0, HIFI0PLL_CTRL0, HIFI0PLL_CTRL1, HIFI0PLL_CTRL3, "hifi0",
 	s7d_hifi_pll_table, 100000, CLK_MESON_PLL_NOINIT_ENABLED,
 	s7d_hifi0_pll_init_regs);
 S7D_PLL(hifi1, HIFI1PLL_CTRL0, HIFI1PLL_CTRL1, HIFI1PLL_CTRL3, "hifi1",
-	s7d_hifi_pll_table, 100000, 0, s7d_hifi1_pll_init_regs);
+	s7d_hifi_pll_table, 100000, CLK_MESON_PLL_NOINIT_ENABLED,
+	s7d_hifi1_pll_init_regs);
 
 static struct clk_hw *s7d_pll_hws[] = {
 	[CLKID_FCLK_50M_DIV]		= &s7d_fclk_50m_div.hw,

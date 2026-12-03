@@ -187,6 +187,7 @@
 						  <&clkc_periphs CLKID_SD_EMMC_C>;
 				assigned-clock-parents = <&xtal>, <0>;
 				assigned-clock-rates = <0>, <24000000>;
+				power-domains = <&pwrc PWRC_S7D_SSD_EMMC_C_ID>;
 				status = "disabled";
 			};
 
@@ -203,6 +204,7 @@
 						  <&clkc_periphs CLKID_SD_EMMC_B>;
 				assigned-clock-parents = <&xtal>, <0>;
 				assigned-clock-rates = <0>, <24000000>;
+				power-domains = <&pwrc PWRC_S7D_EMMC_B_ID>;
 				status = "disabled";
 			};
 
@@ -219,6 +221,7 @@
 						  <&clkc_periphs CLKID_SD_EMMC_A>;
 				assigned-clock-parents = <&xtal>, <0>;
 				assigned-clock-rates = <0>, <24000000>;
+				power-domains = <&pwrc PWRC_S7D_EMMC_A_ID>;
 				status = "disabled";
 			};
 
@@ -236,6 +239,7 @@
 				clock-names = "stmmaceth", "clkin0", "clkin1";
 				rx-fifo-depth = <4096>;
 				tx-fifo-depth = <2048>;
+				power-domains = <&pwrc PWRC_S7D_ETH_ID>;
 				status = "disabled";
 
 				mdio0: mdio {
