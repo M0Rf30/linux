@@ -4,6 +4,7 @@
 #include <linux/bitops.h>
 #include <linux/clk.h>
 #include <linux/delay.h>
+#include <linux/mdio.h>
 #include <linux/module.h>
 #include <linux/phy.h>
 #include <linux/property.h>
@@ -137,6 +138,130 @@ static int maxio_mae0621a_probe(struct phy_device *phydev)
 	return 0;
 }
 
+/* Analog front-end tuning of the MAE0621A-Q2C, taken from the vendor driver */
+static const struct {
+	u16 page;
+	u8 reg;
+	u16 val;
+} maxio_mae0621a_q2c_tuning[] = {
+	{ 0xda0, 0x10, 0x0c13 },
+	{ 0xd96, 0x13, 0x07bc },
+	{ 0xd8f, 0x08, 0x2500 },
+	{ 0xd90, 0x02, 0x1555 },
+	{ 0xd90, 0x05, 0x2b15 },
+	{ 0xd92, 0x14, 0x000a },
+	{ 0xd91, 0x07, 0x5b00 },
+	{ 0xd8f, 0x00, 0x0300 },
+	{ 0xd92, 0x0a, 0x8506 },
+	{ 0xd91, 0x06, 0x6870 },
+	{ 0xd91, 0x01, 0x0940 },
+	{ 0xda0, 0x13, 0x1303 },
+	{ 0xd97, 0x0c, 0x0177 },
+	{ 0xd97, 0x0b, 0x09a9 },
+};
+
+#define MAXIO_MAE0621A_ADC_PAGE		0xd8f
+#define MAXIO_MAE0621A_ADC_SEL		0x0b
+#define MAXIO_MAE0621A_ADC_RESULT_PAGE	0xd92
+#define MAXIO_MAE0621A_ADC_RESULT	0x0b
+#define MAXIO_MAE0621A_ADC_VALID	GENMASK(8, 0)
+#define MAXIO_MAE0621A_ADC_CHANNELS	4
+#define MAXIO_MAE0621A_ADC_RETRIES	50
+#define MAXIO_MAE0621A_ADCCTL_PAGE	0xd96
+#define MAXIO_MAE0621A_ADCCTL		0x02
+
+static int maxio_mae0621a_adc_check(struct phy_device *phydev)
+{
+	int i, ret;
+
+	ret = phy_write_paged(phydev, MAXIO_MAE0621A_ADCCTL_PAGE,
+			      MAXIO_MAE0621A_ADCCTL, 0x1fff);
+	if (ret)
+		return ret;
+
+	ret = phy_write_paged(phydev, MAXIO_MAE0621A_ADCCTL_PAGE,
+			      MAXIO_MAE0621A_ADCCTL, 0x1000);
+	if (ret)
+		return ret;
+
+	for (i = 0; i < MAXIO_MAE0621A_ADC_CHANNELS; i++) {
+		ret = phy_write_paged(phydev, MAXIO_MAE0621A_ADC_PAGE,
+				      MAXIO_MAE0621A_ADC_SEL,
+				      0xf908 + i * 0x100);
+		if (ret)
+			return ret;
+
+		ret = phy_read_paged(phydev, MAXIO_MAE0621A_ADC_RESULT_PAGE,
+				     MAXIO_MAE0621A_ADC_RESULT);
+		if (ret < 0)
+			return ret;
+
+		if (!(ret & MAXIO_MAE0621A_ADC_VALID))
+			return -EIO;
+	}
+
+	return 0;
+}
+
+/* Calibrate the ADCs, power cycling the PHY until they report valid data */
+static int maxio_mae0621a_adc_calibrate(struct phy_device *phydev)
+{
+	int i, ret;
+
+	for (i = 0; i < MAXIO_MAE0621A_ADC_RETRIES; i++) {
+		ret = maxio_mae0621a_adc_check(phydev);
+		if (!ret)
+			break;
+		if (ret != -EIO)
+			return ret;
+
+		phy_write(phydev, MII_BMCR, BMCR_PDOWN | BMCR_ANENABLE |
+					    BMCR_FULLDPLX | BMCR_SPEED1000);
+		msleep(20);
+		phy_write(phydev, MII_BMCR, BMCR_ANENABLE | BMCR_FULLDPLX |
+					    BMCR_SPEED1000);
+		phy_write(phydev, MII_BMCR, BMCR_RESET | BMCR_ANENABLE |
+					    BMCR_FULLDPLX | BMCR_SPEED1000);
+	}
+
+	if (ret)
+		phydev_warn(phydev, "ADC calibration failed\n");
+
+	ret = phy_write_paged(phydev, MAXIO_MAE0621A_ADCCTL_PAGE,
+			      MAXIO_MAE0621A_ADCCTL, 0x0fff);
+	if (ret)
+		return ret;
+
+	return phy_write(phydev, MII_BMCR, BMCR_RESET | BMCR_ANENABLE |
+					   BMCR_FULLDPLX | BMCR_SPEED1000);
+}
+
+static int maxio_mae0621a_q2c_tune(struct phy_device *phydev)
+{
+	int i, ret;
+
+	for (i = 0; i < ARRAY_SIZE(maxio_mae0621a_q2c_tuning); i++) {
+		ret = phy_write_paged(phydev, maxio_mae0621a_q2c_tuning[i].page,
+				      maxio_mae0621a_q2c_tuning[i].reg,
+				      maxio_mae0621a_q2c_tuning[i].val);
+		if (ret)
+			return ret;
+	}
+
+	/* the vendor driver does not advertise EEE */
+	ret = phy_write_mmd(phydev, MDIO_MMD_AN, MDIO_AN_EEE_ADV, 0);
+	if (ret)
+		return ret;
+
+	ret = maxio_mae0621a_adc_calibrate(phydev);
+	if (ret)
+		return ret;
+
+	msleep(100);
+
+	return 0;
+}
+
 static int maxio_mae0621a_q2c_probe(struct phy_device *phydev)
 {
 	int ret;
@@ -174,6 +299,10 @@ static int maxio_mae0621a_q2c_config_init(struct phy_device *phydev)
 	int ret;
 
 	ret = maxio_mae0621a_clk_init(phydev);
+	if (ret)
+		return ret;
+
+	ret = maxio_mae0621a_q2c_tune(phydev);
 	if (ret)
 		return ret;
 
