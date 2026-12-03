@@ -317,6 +317,22 @@ static void meson_clk_pll_reset(struct clk_regmap *clk,
 	meson_parm_write(clk->map, &pll->rst, reset);
 }
 
+/*
+ * Reset of the lock detector, when the PLL has one. It is held while the PLL
+ * is being started and released once the PLL is out of reset.
+ */
+static void meson_clk_pll_lock_reset(struct clk_regmap *clk,
+				     struct meson_clk_pll_data *pll,
+				     bool reset)
+{
+	if (!MESON_PARM_APPLICABLE(&pll->l_rst))
+		return;
+
+	reset ^= !!(pll->flags & CLK_MESON_PLL_L_RST_ACTIVE_LOW);
+
+	meson_parm_write(clk->map, &pll->l_rst, reset);
+}
+
 static int meson_clk_pll_is_enabled(struct clk_hw *hw)
 {
 	struct clk_regmap *clk = to_clk_regmap(hw);
@@ -387,12 +403,18 @@ static int meson_clk_pll_enable(struct clk_hw *hw)
 
 	/* Make sure the pll is in reset */
 	meson_clk_pll_reset(clk, pll, true);
+	meson_clk_pll_lock_reset(clk, pll, true);
 
 	/* Enable the pll */
 	meson_parm_write(clk->map, &pll->en, 1);
 
 	/* Take the pll out reset */
 	meson_clk_pll_reset(clk, pll, false);
+
+	if (MESON_PARM_APPLICABLE(&pll->l_rst)) {
+		udelay(20);
+		meson_clk_pll_lock_reset(clk, pll, false);
+	}
 
 	/*
 	 * Compared with the previous SoCs, self-adaption current module
