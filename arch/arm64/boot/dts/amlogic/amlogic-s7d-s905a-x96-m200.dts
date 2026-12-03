@@ -1,0 +1,56 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR MIT)
+/*
+ * X96 M200, S905A revision (Amlogic S7D, BM221 board).
+ */
+
+/dts-v1/;
+
+#include "amlogic-s7d.dtsi"
+
+/ {
+	model = "X96 M200";
+	compatible = "x96,x96-m200", "amlogic,s7d";
+	interrupt-parent = <&gic>;
+	#address-cells = <2>;
+	#size-cells = <2>;
+
+	aliases {
+		serial0 = &uart_b;
+	};
+
+	chosen {
+		stdout-path = "serial0:921600n8";
+	};
+
+	memory@0 {
+		device_type = "memory";
+		reg = <0x0 0x0 0x0 0x80000000>;
+	};
+
+	reserved-memory {
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+
+		/* 36 MiB reserved for ARM Trusted Firmware */
+		secmon_reserved: secmon@5000000 {
+			compatible = "shared-dma-pool";
+			reg = <0x0 0x05000000 0x0 0x2400000>;
+			no-map;
+		};
+
+		/* Same region and layout as the vendor kernel's */
+		ramoops@7400000 {
+			compatible = "ramoops";
+			reg = <0x0 0x07400000 0x0 0x100000>;
+			record-size = <0x20000>;
+			console-size = <0x40000>;
+			ftrace-size = <0x80000>;
+			pmsg-size = <0x10000>;
+		};
+	};
+};
+
+&uart_b {
+	status = "okay";
+};
