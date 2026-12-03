@@ -23,6 +23,7 @@ select:
           - amlogic,meson-gxbb-dwmac
           - amlogic,meson-axg-dwmac
           - amlogic,meson-g12a-dwmac
+          - amlogic,s7d-dwmac
   required:
     - compatible
 
@@ -38,6 +39,7 @@ allOf:
               - amlogic,meson-gxbb-dwmac
               - amlogic,meson-axg-dwmac
               - amlogic,meson-g12a-dwmac
+              - amlogic,s7d-dwmac
 
     then:
       properties:
@@ -139,10 +141,12 @@ properties:
           - amlogic,meson-gxbb-dwmac
           - amlogic,meson-axg-dwmac
           - amlogic,meson-g12a-dwmac
+          - amlogic,s7d-dwmac
     contains:
       enum:
         - snps,dwmac-3.70a
         - snps,dwmac
+        - snps,dwmac-4.00
 
   reg:
     items:

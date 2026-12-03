@@ -22,6 +22,7 @@ properties:
       - items:
           - enum:
               - amlogic,t7-mmc
+              - amlogic,s7d-mmc
           - const: amlogic,meson-axg-mmc
       - const: amlogic,meson-axg-mmc
       - items:

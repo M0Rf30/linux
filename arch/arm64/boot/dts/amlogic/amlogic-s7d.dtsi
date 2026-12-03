@@ -7,6 +7,7 @@
 #include <dt-bindings/interrupt-controller/arm-gic.h>
 #include <dt-bindings/gpio/gpio.h>
 #include <dt-bindings/pinctrl/amlogic,pinctrl.h>
+#include <dt-bindings/clock/amlogic,s7d-peripherals-clkc.h>
 #include <dt-bindings/clock/amlogic,s7d-pll-clkc.h>
 #include <dt-bindings/clock/amlogic,s7d-scmi.h>
 #include <dt-bindings/power/amlogic,s7d-pwrc.h>
@@ -173,6 +174,163 @@
 					      "hifi1";
 			};
 
+			sd_emmc_c: mmc@8c000 {
+				compatible = "amlogic,s7d-mmc",
+					     "amlogic,meson-axg-mmc";
+				reg = <0x0 0x8c000 0x0 0x800>;
+				interrupts = <GIC_SPI 178 IRQ_TYPE_EDGE_RISING>;
+				clocks = <&clkc_periphs CLKID_SYS_SD_EMMC_C>,
+					 <&clkc_periphs CLKID_SD_EMMC_C>,
+					 <&clkc_pll CLKID_FCLK_DIV2>;
+				clock-names = "core", "clkin0", "clkin1";
+				assigned-clocks = <&clkc_periphs CLKID_SD_EMMC_C_SEL>,
+						  <&clkc_periphs CLKID_SD_EMMC_C>;
+				assigned-clock-parents = <&xtal>, <0>;
+				assigned-clock-rates = <0>, <24000000>;
+				status = "disabled";
+			};
+
+			sd_emmc_b: mmc@8a000 {
+				compatible = "amlogic,s7d-mmc",
+					     "amlogic,meson-axg-mmc";
+				reg = <0x0 0x8a000 0x0 0x800>;
+				interrupts = <GIC_SPI 177 IRQ_TYPE_EDGE_RISING>;
+				clocks = <&clkc_periphs CLKID_SYS_SD_EMMC_B>,
+					 <&clkc_periphs CLKID_SD_EMMC_B>,
+					 <&clkc_pll CLKID_FCLK_DIV2>;
+				clock-names = "core", "clkin0", "clkin1";
+				assigned-clocks = <&clkc_periphs CLKID_SD_EMMC_B_SEL>,
+						  <&clkc_periphs CLKID_SD_EMMC_B>;
+				assigned-clock-parents = <&xtal>, <0>;
+				assigned-clock-rates = <0>, <24000000>;
+				status = "disabled";
+			};
+
+			sd_emmc_a: mmc@88000 {
+				compatible = "amlogic,s7d-mmc",
+					     "amlogic,meson-axg-mmc";
+				reg = <0x0 0x88000 0x0 0x800>;
+				interrupts = <GIC_SPI 176 IRQ_TYPE_LEVEL_HIGH>;
+				clocks = <&clkc_periphs CLKID_SYS_SD_EMMC_A>,
+					 <&clkc_periphs CLKID_SD_EMMC_A>,
+					 <&clkc_pll CLKID_FCLK_DIV2>;
+				clock-names = "core", "clkin0", "clkin1";
+				assigned-clocks = <&clkc_periphs CLKID_SD_EMMC_A_SEL>,
+						  <&clkc_periphs CLKID_SD_EMMC_A>;
+				assigned-clock-parents = <&xtal>, <0>;
+				assigned-clock-rates = <0>, <24000000>;
+				status = "disabled";
+			};
+
+			ethmac: ethernet@368000 {
+				compatible = "amlogic,s7d-dwmac",
+					     "amlogic,meson-g12a-dwmac",
+					     "snps,dwmac-4.00";
+				reg = <0x0 0x368000 0x0 0x10000>,
+				      <0x0 0x364000 0x0 0x8>;
+				interrupts = <GIC_SPI 74 IRQ_TYPE_LEVEL_HIGH>;
+				interrupt-names = "macirq";
+				clocks = <&clkc_periphs CLKID_SYS_ETH_PHY>,
+					 <&clkc_pll CLKID_FCLK_DIV2>,
+					 <&clkc_pll CLKID_FCLK_50M>;
+				clock-names = "stmmaceth", "clkin0", "clkin1";
+				rx-fifo-depth = <4096>;
+				tx-fifo-depth = <2048>;
+				status = "disabled";
+
+				mdio0: mdio {
+					compatible = "snps,dwmac-mdio";
+					#address-cells = <1>;
+					#size-cells = <0>;
+				};
+			};
+
+			watchdog@2100 {
+				compatible = "amlogic,s7d-wdt", "amlogic,t7-wdt";
+				reg = <0x0 0x2100 0x0 0x10>;
+				clocks = <&xtal>;
+			};
+
+			pwm_a: pwm@58000 {
+				compatible = "amlogic,s7d-pwm", "amlogic,s7-pwm";
+				reg = <0x0 0x58000 0x0 0x24>;
+				#pwm-cells = <3>;
+				clocks = <&clkc_periphs CLKID_PWM_A>;
+				status = "disabled";
+			};
+
+			pwm_b: pwm@58200 {
+				compatible = "amlogic,s7d-pwm", "amlogic,s7-pwm";
+				reg = <0x0 0x58200 0x0 0x24>;
+				#pwm-cells = <3>;
+				clocks = <&clkc_periphs CLKID_PWM_B>;
+				status = "disabled";
+			};
+
+			pwm_c: pwm@58400 {
+				compatible = "amlogic,s7d-pwm", "amlogic,s7-pwm";
+				reg = <0x0 0x58400 0x0 0x24>;
+				#pwm-cells = <3>;
+				clocks = <&clkc_periphs CLKID_PWM_C>;
+				status = "disabled";
+			};
+
+			pwm_d: pwm@58600 {
+				compatible = "amlogic,s7d-pwm", "amlogic,s7-pwm";
+				reg = <0x0 0x58600 0x0 0x24>;
+				#pwm-cells = <3>;
+				clocks = <&clkc_periphs CLKID_PWM_D>;
+				status = "disabled";
+			};
+
+			pwm_e: pwm@58800 {
+				compatible = "amlogic,s7d-pwm", "amlogic,s7-pwm";
+				reg = <0x0 0x58800 0x0 0x24>;
+				#pwm-cells = <3>;
+				clocks = <&clkc_periphs CLKID_PWM_E>;
+				status = "disabled";
+			};
+
+			pwm_f: pwm@58a00 {
+				compatible = "amlogic,s7d-pwm", "amlogic,s7-pwm";
+				reg = <0x0 0x58a00 0x0 0x24>;
+				#pwm-cells = <3>;
+				clocks = <&clkc_periphs CLKID_PWM_F>;
+				status = "disabled";
+			};
+
+			pwm_g: pwm@58c00 {
+				compatible = "amlogic,s7d-pwm", "amlogic,s7-pwm";
+				reg = <0x0 0x58c00 0x0 0x24>;
+				#pwm-cells = <3>;
+				clocks = <&scmi_clk CLKID_SCMI_PWM_G>;
+				status = "disabled";
+			};
+
+			pwm_h: pwm@58e00 {
+				compatible = "amlogic,s7d-pwm", "amlogic,s7-pwm";
+				reg = <0x0 0x58e00 0x0 0x24>;
+				#pwm-cells = <3>;
+				clocks = <&scmi_clk CLKID_SCMI_PWM_H>;
+				status = "disabled";
+			};
+
+			pwm_i: pwm@59000 {
+				compatible = "amlogic,s7d-pwm", "amlogic,s7-pwm";
+				reg = <0x0 0x59000 0x0 0x24>;
+				#pwm-cells = <3>;
+				clocks = <&scmi_clk CLKID_SCMI_PWM_I>;
+				status = "disabled";
+			};
+
+			pwm_j: pwm@59200 {
+				compatible = "amlogic,s7d-pwm", "amlogic,s7-pwm";
+				reg = <0x0 0x59200 0x0 0x24>;
+				#pwm-cells = <3>;
+				clocks = <&scmi_clk CLKID_SCMI_PWM_J>;
+				status = "disabled";
+			};
+
 			uart_b: serial@7a000 {
 				compatible = "amlogic,s7d-uart",
 					     "amlogic,meson-s4-uart";
@@ -276,6 +434,76 @@
 					gpio-controller;
 					#gpio-cells = <2>;
 					gpio-ranges = <&periphs_pinctrl 0 (AMLOGIC_GPIO_CC<<8) 2>;
+				};
+
+				func-emmc {
+					emmc_pins: group-emmc-pins {
+						pinmux = <AML_PINMUX(AMLOGIC_GPIO_B, 0, 1)>,
+						 <AML_PINMUX(AMLOGIC_GPIO_B, 1, 1)>,
+						 <AML_PINMUX(AMLOGIC_GPIO_B, 2, 1)>,
+						 <AML_PINMUX(AMLOGIC_GPIO_B, 3, 1)>,
+						 <AML_PINMUX(AMLOGIC_GPIO_B, 4, 1)>,
+						 <AML_PINMUX(AMLOGIC_GPIO_B, 5, 1)>,
+						 <AML_PINMUX(AMLOGIC_GPIO_B, 6, 1)>,
+						 <AML_PINMUX(AMLOGIC_GPIO_B, 7, 1)>,
+						 <AML_PINMUX(AMLOGIC_GPIO_B, 8, 1)>,
+						 <AML_PINMUX(AMLOGIC_GPIO_B, 10, 1)>;
+						bias-pull-up;
+						drive-strength-microamp = <3000>;
+					};
+
+					emmc_ds_pins: group-emmc-ds-pin {
+						pinmux = <AML_PINMUX(AMLOGIC_GPIO_B, 11, 1)>;
+						bias-pull-down;
+						drive-strength-microamp = <3000>;
+					};
+				};
+
+				func-sdcard {
+					sdcard_pins: group-sdcard-pins {
+						pinmux = <AML_PINMUX(AMLOGIC_GPIO_C, 0, 1)>,
+						 <AML_PINMUX(AMLOGIC_GPIO_C, 1, 1)>,
+						 <AML_PINMUX(AMLOGIC_GPIO_C, 2, 1)>,
+						 <AML_PINMUX(AMLOGIC_GPIO_C, 3, 1)>,
+						 <AML_PINMUX(AMLOGIC_GPIO_C, 4, 1)>,
+						 <AML_PINMUX(AMLOGIC_GPIO_C, 5, 1)>;
+						bias-pull-up;
+						drive-strength-microamp = <3000>;
+					};
+				};
+
+				func-sdio {
+					sdio_pins: group-sdio-pins {
+						pinmux = <AML_PINMUX(AMLOGIC_GPIO_X, 0, 1)>,
+						 <AML_PINMUX(AMLOGIC_GPIO_X, 1, 1)>,
+						 <AML_PINMUX(AMLOGIC_GPIO_X, 2, 1)>,
+						 <AML_PINMUX(AMLOGIC_GPIO_X, 3, 1)>,
+						 <AML_PINMUX(AMLOGIC_GPIO_X, 4, 1)>,
+						 <AML_PINMUX(AMLOGIC_GPIO_X, 5, 1)>;
+						bias-pull-up;
+						drive-strength-microamp = <3000>;
+					};
+				};
+
+				func-eth {
+					eth_rgmii_pins: group-eth-rgmii-pins {
+						pinmux = <AML_PINMUX(AMLOGIC_GPIO_Z, 0, 6)>,
+						 <AML_PINMUX(AMLOGIC_GPIO_Z, 1, 6)>,
+						 <AML_PINMUX(AMLOGIC_GPIO_Z, 2, 6)>,
+						 <AML_PINMUX(AMLOGIC_GPIO_Z, 3, 6)>,
+						 <AML_PINMUX(AMLOGIC_GPIO_Z, 4, 6)>,
+						 <AML_PINMUX(AMLOGIC_GPIO_Z, 5, 6)>,
+						 <AML_PINMUX(AMLOGIC_GPIO_Z, 6, 6)>,
+						 <AML_PINMUX(AMLOGIC_GPIO_Z, 7, 6)>,
+						 <AML_PINMUX(AMLOGIC_GPIO_Z, 8, 6)>,
+						 <AML_PINMUX(AMLOGIC_GPIO_Z, 9, 6)>,
+						 <AML_PINMUX(AMLOGIC_GPIO_Z, 10, 6)>,
+						 <AML_PINMUX(AMLOGIC_GPIO_Z, 11, 6)>,
+						 <AML_PINMUX(AMLOGIC_GPIO_Z, 12, 6)>,
+							 <AML_PINMUX(AMLOGIC_GPIO_H, 11, 4)>;
+						bias-disable;
+						drive-strength-microamp = <4000>;
+					};
 				};
 			};
 
