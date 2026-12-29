@@ -1158,7 +1158,15 @@ static enum hrtimer_restart ncm_tx_timeout(struct hrtimer *data)
 		 *
 		 * This will call directly into u_ether's eth_start_xmit()
 		 */
-		netdev->netdev_ops->ndo_start_xmit(NULL, netdev);
+		if (netdev->netdev_ops->ndo_start_xmit(NULL, netdev) == NETDEV_TX_BUSY &&
+		    !READ_ONCE(ncm->port.is_suspend)) {
+			/*
+			 * All requests are in flight. Try again, or the NTB
+			 * stays here until enough new packets fill it up.
+			 */
+			hrtimer_start(&ncm->task_timer, TX_TIMEOUT_NSECS,
+				      HRTIMER_MODE_REL_SOFT);
+		}
 	}
 	return HRTIMER_NORESTART;
 }
