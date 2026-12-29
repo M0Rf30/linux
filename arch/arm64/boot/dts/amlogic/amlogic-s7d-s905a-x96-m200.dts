@@ -89,6 +89,21 @@
 	};
 };
 
+/* Bluetooth half of the RTL8733BS */
+&uart_a {
+	status = "okay";
+	pinctrl-0 = <&uart_a_pins>;
+	pinctrl-names = "default";
+	uart-has-rtscts;
+
+	bluetooth {
+		compatible = "realtek,rtl8723fs-bt";
+		enable-gpios = <&gpiox 17 GPIO_ACTIVE_HIGH>;
+		device-wake-gpios = <&gpiox 18 GPIO_ACTIVE_HIGH>;
+		host-wake-gpios = <&gpiox 19 GPIO_ACTIVE_HIGH>;
+	};
+};
+
 &uart_b {
 	status = "okay";
 };
