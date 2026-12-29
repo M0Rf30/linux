@@ -49,6 +49,15 @@
 		regulator-always-on;
 	};
 
+	usb_vbus: regulator-usb-vbus {
+		compatible = "regulator-fixed";
+		regulator-name = "USB_VBUS";
+		regulator-min-microvolt = <5000000>;
+		regulator-max-microvolt = <5000000>;
+		gpio = <&gpioh 8 GPIO_ACTIVE_HIGH>;
+		enable-active-high;
+	};
+
 	wifi32k: wifi32k {
 		compatible = "pwm-clock";
 		#clock-cells = <0>;
@@ -105,6 +114,15 @@
 };
 
 &uart_b {
+	status = "okay";
+};
+
+&usb2_phy1 {
+	status = "okay";
+	phy-supply = <&usb_vbus>;
+};
+
+&usb_host {
 	status = "okay";
 };
 

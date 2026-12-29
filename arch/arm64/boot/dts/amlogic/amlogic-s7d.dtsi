@@ -225,6 +225,35 @@
 				status = "disabled";
 			};
 
+			usb_host: usb@340000 {
+				compatible = "amlogic,s7d-xhci";
+				reg = <0x0 0x340000 0x0 0x8000>;
+				interrupts = <GIC_SPI 130 IRQ_TYPE_EDGE_RISING>;
+				clocks = <&clkc_periphs CLKID_SYS_USB>;
+				phys = <&usb2_phy1>;
+				phy-names = "usb2-phy";
+				power-domains = <&pwrc PWRC_S7D_USB_U2H_ID>;
+				status = "disabled";
+			};
+
+			usb2_phy1: phy@348000 {
+				compatible = "amlogic,s7d-usb2-phy";
+				reg = <0x0 0x348000 0x0 0x10>,
+				      <0x0 0x34c000 0x0 0x60>;
+				reg-names = "ctrl", "phy";
+				clocks = <&clkc_periphs CLKID_SYS_USB>,
+					 <&scmi_clk CLKID_SCMI_USB1_PLL_SRC>,
+					 <&scmi_clk CLKID_SCMI_USB1_PHY_PLL_SRC>;
+				clock-names = "bus", "pll", "phy";
+				resets = <&reset RESET_USBPHY21>,
+					 <&reset RESET_USB1>;
+				reset-names = "phy", "ctrl";
+				power-domains = <&pwrc PWRC_S7D_USB_U2H_ID>;
+				amlogic,ao-secure = <&ao_secure>;
+				#phy-cells = <0>;
+				status = "disabled";
+			};
+
 			ethmac: ethernet@368000 {
 				compatible = "amlogic,s7d-dwmac",
 					     "amlogic,meson-g12a-dwmac",
@@ -550,7 +579,7 @@
 					<10 11 12 13 14 15 16 17 18 19 20 21>;
 			};
 
-			ao-secure@10220 {
+			ao_secure: ao-secure@10220 {
 				compatible = "amlogic,s7d-ao-secure",
 					     "amlogic,meson-gx-ao-secure",
 					     "syscon";
