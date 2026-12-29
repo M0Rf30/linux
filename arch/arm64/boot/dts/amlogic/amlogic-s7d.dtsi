@@ -489,6 +489,14 @@
 					};
 				};
 
+				func-pwm-e {
+					pwm_e_x16_pins: group-pwm-e-x16-pins {
+						pinmux = <AML_PINMUX(AMLOGIC_GPIO_X, 16, 1)>;
+						bias-disable;
+						drive-strength-microamp = <3000>;
+					};
+				};
+
 				func-eth {
 					eth_rgmii_pins: group-eth-rgmii-pins {
 						pinmux = <AML_PINMUX(AMLOGIC_GPIO_Z, 0, 6)>,
