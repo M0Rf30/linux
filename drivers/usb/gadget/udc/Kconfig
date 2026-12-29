@@ -404,6 +404,17 @@ config USB_TEGRA_XUDC
 	 dynamically linked module called "tegra_xudc" and force all
 	 gadget drivers to also be dynamically linked.
 
+config USB_CRG_UDC
+	tristate "Corigine USB device controller"
+	depends on HAS_IOMEM && OF && (ARCH_MESON || COMPILE_TEST)
+	select GENERIC_PHY
+	help
+	  Corigine USB device controller, found for example in the Amlogic
+	  S7D SoC. It supports high speed (480 Mbps).
+
+	  Say "y" to link the driver statically, or "m" to build a
+	  dynamically linked module called "crg_udc".
+
 config USB_ASPEED_UDC
 	tristate "Aspeed UDC driver support"
 	depends on ARCH_ASPEED || COMPILE_TEST
