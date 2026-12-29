@@ -3715,7 +3715,8 @@ int xhci_queue_bulk_tx(struct xhci_hcd *xhci, gfp_t mem_flags,
 			more_trbs_coming = false;
 			td->end_trb = ring->enqueue;
 			td->end_seg = ring->enq_seg;
-			if (xhci_urb_suitable_for_idt(urb)) {
+			if (!(xhci->quirks & XHCI_BROKEN_IDT) &&
+			    xhci_urb_suitable_for_idt(urb)) {
 				memcpy(&send_addr, urb->transfer_buffer,
 				       trb_buff_len);
 				le64_to_cpus(&send_addr);
@@ -3875,7 +3876,8 @@ int xhci_queue_ctrl_tx(struct xhci_hcd *xhci, gfp_t mem_flags,
 		u32 length_field, remainder;
 		u64 addr;
 
-		if (xhci_urb_suitable_for_idt(urb)) {
+		if (!(xhci->quirks & XHCI_BROKEN_IDT) &&
+		    xhci_urb_suitable_for_idt(urb)) {
 			memcpy(&addr, urb->transfer_buffer,
 			       urb->transfer_buffer_length);
 			le64_to_cpus(&addr);

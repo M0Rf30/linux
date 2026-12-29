@@ -8,6 +8,7 @@
  * A lot of code borrowed from the Linux xHCI driver.
  */
 
+#include <linux/bitfield.h>
 #include <linux/clk.h>
 #include <linux/dma-mapping.h>
 #include <linux/module.h>
@@ -112,6 +113,47 @@ static int xhci_plat_start(struct usb_hcd *hcd)
 }
 
 #ifdef CONFIG_OF
+/*
+ * Corigine controller of the Amlogic S7D. The registers are undocumented, the
+ * values come from the vendor driver.
+ */
+#define CRG_DRD_ROLE			0x20fc
+#define CRG_DRD_ROLE_DEVICE		BIT(0)
+#define CRG_HOST_CFG			0x20b0
+#define CRG_HOST_CFG_BIT26		BIT(26)
+#define CRG_HOST_IN_NAK_RETRY		0x2110
+#define CRG_HOST_IN_NAK_RETRY_MASK	GENMASK(20, 13)
+
+static int xhci_s7d_init_quirk(struct usb_hcd *hcd)
+{
+	u32 val;
+
+	val = readl(hcd->regs + CRG_DRD_ROLE);
+	writel(val & ~CRG_DRD_ROLE_DEVICE, hcd->regs + CRG_DRD_ROLE);
+
+	return 0;
+}
+
+static void xhci_s7d_plat_start(struct usb_hcd *hcd)
+{
+	u32 val;
+
+	val = readl(hcd->regs + CRG_HOST_CFG);
+	writel(val | CRG_HOST_CFG_BIT26, hcd->regs + CRG_HOST_CFG);
+
+	val = readl(hcd->regs + CRG_HOST_IN_NAK_RETRY);
+	val &= ~CRG_HOST_IN_NAK_RETRY_MASK;
+	val |= FIELD_PREP(CRG_HOST_IN_NAK_RETRY_MASK, 5);
+	writel(val, hcd->regs + CRG_HOST_IN_NAK_RETRY);
+}
+
+static const struct xhci_plat_priv xhci_plat_amlogic_s7d = {
+	.init_quirk = xhci_s7d_init_quirk,
+	.plat_start = xhci_s7d_plat_start,
+	.quirks = XHCI_NO_64BIT_SUPPORT | XHCI_RESET_ON_RESUME |
+		  XHCI_HW_LPM_DISABLE | XHCI_BROKEN_IDT,
+};
+
 static const struct xhci_plat_priv xhci_plat_marvell_armada = {
 	.init_quirk = xhci_mvebu_mbus_init_quirk,
 };
@@ -129,6 +171,9 @@ static const struct of_device_id usb_xhci_of_match[] = {
 		.compatible = "generic-xhci",
 	}, {
 		.compatible = "xhci-platform",
+	}, {
+		.compatible = "amlogic,s7d-xhci",
+		.data = &xhci_plat_amlogic_s7d,
 	}, {
 		.compatible = "marvell,armada-375-xhci",
 		.data = &xhci_plat_marvell_armada,
