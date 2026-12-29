@@ -225,6 +225,35 @@
 				status = "disabled";
 			};
 
+			usb_device: usb@350000 {
+				compatible = "amlogic,s7d-udc";
+				reg = <0x0 0x350000 0x0 0x8000>;
+				interrupts = <GIC_SPI 131 IRQ_TYPE_EDGE_RISING>;
+				clocks = <&clkc_periphs CLKID_SYS_USB>;
+				phys = <&usb2_phy0>;
+				phy-names = "usb2-phy";
+				power-domains = <&pwrc PWRC_S7D_USB_U2DRD_ID>;
+				status = "disabled";
+			};
+
+			usb2_phy0: phy@358000 {
+				compatible = "amlogic,s7d-usb2-phy";
+				reg = <0x0 0x358000 0x0 0x10>,
+				      <0x0 0x35c000 0x0 0x60>;
+				reg-names = "ctrl", "phy";
+				clocks = <&clkc_periphs CLKID_SYS_USB>,
+					 <&scmi_clk CLKID_SCMI_USB0_PLL_SRC>,
+					 <&scmi_clk CLKID_SCMI_USB0_PHY_GP1_PLL_SRC>;
+				clock-names = "bus", "pll", "phy";
+				resets = <&reset RESET_USBPHY20>,
+					 <&reset RESET_USB0>;
+				reset-names = "phy", "ctrl";
+				power-domains = <&pwrc PWRC_S7D_USB_U2DRD_ID>;
+				amlogic,ao-secure = <&ao_secure>;
+				#phy-cells = <0>;
+				status = "disabled";
+			};
+
 			usb_host: usb@340000 {
 				compatible = "amlogic,s7d-xhci";
 				reg = <0x0 0x340000 0x0 0x8000>;

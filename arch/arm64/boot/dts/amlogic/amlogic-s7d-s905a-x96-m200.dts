@@ -117,6 +117,14 @@
 	status = "okay";
 };
 
+&usb2_phy0 {
+	status = "okay";
+};
+
+&usb_device {
+	status = "okay";
+};
+
 &usb2_phy1 {
 	status = "okay";
 	phy-supply = <&usb_vbus>;
