@@ -132,5 +132,12 @@
 #define CLKID_AMFC_SEL				123
 #define CLKID_AMFC_DIV				124
 #define CLKID_AMFC				125
+#define CLKID_VPU_0_SEL			126
+#define CLKID_VPU_0_DIV			127
+#define CLKID_VPU_0				128
+#define CLKID_VPU_1_SEL			129
+#define CLKID_VPU_1_DIV			130
+#define CLKID_VPU_1				131
+#define CLKID_VPU				132
 
 #endif /* _DT_BINDINGS_CLOCK_AMLOGIC_S7D_PERIPHERALS_CLKC_H */

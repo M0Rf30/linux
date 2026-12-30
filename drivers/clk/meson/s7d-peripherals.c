@@ -26,6 +26,7 @@
 #define SC_CLK_CTRL				0x098
 #define CLK12_24_CTRL				0x0a8
 #define AXI_CLK_EN0				0x0ac
+#define VPU_CLK_CTRL				0x0e8
 #define MALI_CLK_CTRL				0x15c
 #define MALI_STACK_CLK_CTRL			0x160
 #define ETH_CLK_CTRL				0x164
@@ -565,6 +566,45 @@ static struct clk_regmap s7d_eth_rmii = {
 	},
 };
 
+static u32 s7d_vpu_parents_val_table[] = { 0, 1, 2, 3, 4, 6, 7 };
+static const struct clk_parent_data s7d_vpu_parents[] = {
+	{ .fw_name = "fclk_div3" },
+	{ .fw_name = "fclk_div4" },
+	{ .fw_name = "fclk_div5" },
+	{ .fw_name = "fclk_div7" },
+	{ .fw_name = "fclk_div2" },
+	{ .fw_name = "hifi0_pll" },
+	{ .fw_name = "gp1_pll" }
+};
+
+static S7D_COMP_SEL(vpu_0, VPU_CLK_CTRL, 9, 0x7, s7d_vpu_parents,
+		    s7d_vpu_parents_val_table);
+static S7D_COMP_DIV(vpu_0, VPU_CLK_CTRL, 0, 7);
+static S7D_COMP_GATE(vpu_0, VPU_CLK_CTRL, 8, CLK_SET_RATE_GATE);
+
+static S7D_COMP_SEL(vpu_1, VPU_CLK_CTRL, 25, 0x7, s7d_vpu_parents,
+		    s7d_vpu_parents_val_table);
+static S7D_COMP_DIV(vpu_1, VPU_CLK_CTRL, 16, 7);
+static S7D_COMP_GATE(vpu_1, VPU_CLK_CTRL, 24, CLK_SET_RATE_GATE);
+
+static struct clk_regmap s7d_vpu = {
+	.data = &(struct clk_regmap_mux_data) {
+		.offset = VPU_CLK_CTRL,
+		.mask = 0x1,
+		.shift = 31,
+	},
+	.hw.init = &(struct clk_init_data) {
+		.name = "vpu",
+		.ops = &clk_regmap_mux_ops,
+		.parent_hws = (const struct clk_hw *[]) {
+			&s7d_vpu_0.hw,
+			&s7d_vpu_1.hw
+		},
+		.num_parents = 2,
+		.flags = CLK_SET_RATE_PARENT | CLK_OPS_PARENT_ENABLE,
+	},
+};
+
 static const struct clk_parent_data s7d_mali_parents[] = {
 	{ .fw_name = "xtal" },
 	{ .fw_name = "gp1_pll" },
@@ -772,6 +812,13 @@ static struct clk_hw *s7d_peripherals_hw_clks[] = {
 	[CLKID_AMFC_SEL] = &s7d_amfc_sel.hw,
 	[CLKID_AMFC_DIV] = &s7d_amfc_div.hw,
 	[CLKID_AMFC] = &s7d_amfc.hw,
+	[CLKID_VPU_0_SEL] = &s7d_vpu_0_sel.hw,
+	[CLKID_VPU_0_DIV] = &s7d_vpu_0_div.hw,
+	[CLKID_VPU_0] = &s7d_vpu_0.hw,
+	[CLKID_VPU_1_SEL] = &s7d_vpu_1_sel.hw,
+	[CLKID_VPU_1_DIV] = &s7d_vpu_1_div.hw,
+	[CLKID_VPU_1] = &s7d_vpu_1.hw,
+	[CLKID_VPU] = &s7d_vpu.hw,
 };
 
 static const struct meson_clkc_data s7d_peripherals_clkc_data = {
