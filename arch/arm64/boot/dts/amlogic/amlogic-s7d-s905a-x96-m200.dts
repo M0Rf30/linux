@@ -95,6 +95,15 @@
 			reg = <0x0 0x07400000 0x0 0x30000>;
 			console-size = <0x30000>;
 		};
+
+		/* Room for two 4K framebuffers and the other DMA users */
+		linux,cma {
+			compatible = "shared-dma-pool";
+			reusable;
+			size = <0x0 0x8000000>;
+			alignment = <0x0 0x400000>;
+			linux,cma-default;
+		};
 	};
 };
 
@@ -200,6 +209,17 @@
 	mmc-pwrseq = <&sdio_pwrseq>;
 	vmmc-supply = <&vddao_3v3>;
 	vqmmc-supply = <&vddao_3v3>;
+};
+
+&hdmi_tx {
+	status = "okay";
+	pinctrl-0 = <&hdmitx_ddc_pins>;
+	pinctrl-names = "default";
+	hpd-gpios = <&gpioh 2 GPIO_ACTIVE_HIGH>;
+};
+
+&vpu {
+	status = "okay";
 };
 
 &ethmac {

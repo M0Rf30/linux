@@ -557,6 +557,15 @@
 					};
 				};
 
+				func-hdmitx {
+					hdmitx_ddc_pins: group-hdmitx-ddc-pins {
+						pinmux = <AML_PINMUX(AMLOGIC_GPIO_H, 0, 1)>,
+							 <AML_PINMUX(AMLOGIC_GPIO_H, 1, 1)>;
+						bias-disable;
+						drive-strength-microamp = <3000>;
+					};
+				};
+
 				func-uart-a {
 					uart_a_pins: group-uart-a-pins {
 						pinmux = <AML_PINMUX(AMLOGIC_GPIO_X, 12, 1)>,
@@ -614,6 +623,54 @@
 					     "syscon";
 				reg = <0x0 0x10220 0x0 0x140>;
 				amlogic,has-chip-id;
+			};
+		};
+
+		hdmi_tx: hdmi-tx@fe300000 {
+			compatible = "amlogic,s7d-hdmi-tx";
+			reg = <0x0 0xfe310000 0x0 0x10000>,
+			      <0x0 0xfe300000 0x0 0x1000>,
+			      <0x0 0xfe0000c0 0x0 0x64>,
+			      <0x0 0xfe0081c0 0x0 0x10>,
+			      <0x0 0xfe008200 0x0 0x20>,
+			      <0x0 0xfe00c06c 0x0 0x4>;
+			reg-names = "core", "top", "clk", "pll", "phy", "mem-pd";
+			clocks = <&clkc_periphs CLKID_SYS_HDMITX_APB>,
+				 <&scmi_clk CLKID_SCMI_HDMI_EARC_PLL_SRC>;
+			clock-names = "bus", "pll";
+			resets = <&reset RESET_HDMI_TX>,
+				 <&reset RESET_HDMITXPHY>,
+				 <&reset RESET_VID_PLL_DIV>,
+				 <&reset RESET_HDMITX_CAPB3>;
+			power-domains = <&pwrc PWRC_S7D_VPU_HDMI_ID>;
+			status = "disabled";
+
+			port {
+				hdmi_tx_in: endpoint {
+					remote-endpoint = <&vpu_hdmi_out>;
+				};
+			};
+		};
+
+		vpu: display-controller@ff000000 {
+			compatible = "amlogic,s7d-vpu";
+			reg = <0x0 0xff000000 0x0 0x40000>;
+			reg-names = "vpu";
+			interrupts = <GIC_SPI 197 IRQ_TYPE_EDGE_RISING>;
+			clocks = <&clkc_periphs CLKID_VPU>,
+				 <&clkc_periphs CLKID_SYS_VPU_INTR>;
+			clock-names = "vpu", "intr";
+			power-domains = <&pwrc PWRC_S7D_VPU_HDMI_ID>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+
+			port@1 {
+				reg = <1>;
+
+				vpu_hdmi_out: endpoint {
+					remote-endpoint = <&hdmi_tx_in>;
+				};
 			};
 		};
 	};
