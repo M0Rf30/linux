@@ -9,6 +9,7 @@
  */
 
 #include <linux/aperture.h>
+#include <linux/clk.h>
 #include <linux/component.h>
 #include <linux/module.h>
 #include <linux/of_graph.h>
@@ -139,6 +140,16 @@ static void meson_vpu_init(struct meson_drm *priv)
 	u32 value;
 
 	/*
+	 * A previous kernel may have left the register DMA armed. It would keep
+	 * replaying its list, from memory that is ours now, at every vsync.
+	 */
+	if (priv->linear_osd) {
+		writel_relaxed(0, priv->io_base + _REG(RDMA_ACCESS_AUTO));
+		writel_relaxed(0, priv->io_base + _REG(RDMA_ACCESS_AUTO2));
+		writel_relaxed(0, priv->io_base + _REG(RDMA_ACCESS_AUTO3));
+	}
+
+	/*
 	 * Slave dc0 and dc5 connected to master port 1.
 	 * By default other slaves are connected to master port 0.
 	 */
@@ -212,6 +223,7 @@ static int meson_drv_bind_master(struct device *dev, bool has_components)
 	priv->dev = dev;
 	priv->compat = match->compat;
 	priv->afbcd.ops = match->afbcd_ops;
+	priv->linear_osd = match->linear_osd;
 
 	regs = devm_platform_ioremap_resource_byname(pdev, "vpu");
 	if (IS_ERR(regs)) {
@@ -220,6 +232,16 @@ static int meson_drv_bind_master(struct device *dev, bool has_components)
 	}
 
 	priv->io_base = regs;
+
+	if (priv->linear_osd) {
+		struct clk_bulk_data *clks;
+
+		/* Any register access hangs the SoC without the VPU clock */
+		ret = devm_clk_bulk_get_all_enabled(dev, &clks);
+		if (ret < 0)
+			goto free_drm;
+		goto skip_canvas;
+	}
 
 	res = platform_get_resource_byname(pdev, IORESOURCE_MEM, "hhi");
 	if (!res) {
@@ -260,6 +282,7 @@ static int meson_drv_bind_master(struct device *dev, bool has_components)
 	if (ret)
 		goto free_canvas_vd1_1;
 
+skip_canvas:
 	priv->vsync_irq = platform_get_irq(pdev, 0);
 
 	ret = drm_vblank_init(drm, 1);
@@ -304,9 +327,11 @@ static int meson_drv_bind_master(struct device *dev, bool has_components)
 
 	/* Encoder Initialization */
 
-	ret = meson_encoder_cvbs_probe(priv);
-	if (ret)
-		goto exit_afbcd;
+	if (!priv->linear_osd) {
+		ret = meson_encoder_cvbs_probe(priv);
+		if (ret)
+			goto exit_afbcd;
+	}
 
 	if (has_components) {
 		ret = component_bind_all(dev, drm);
@@ -322,7 +347,8 @@ static int meson_drv_bind_master(struct device *dev, bool has_components)
 	if (ret)
 		goto exit_afbcd;
 
-	if (meson_vpu_is_compatible(priv, VPU_COMPATIBLE_G12A)) {
+	if (meson_vpu_is_compatible(priv, VPU_COMPATIBLE_G12A) &&
+	    !priv->linear_osd) {
 		ret = meson_encoder_dsi_probe(priv);
 		if (ret)
 			goto exit_afbcd;
@@ -332,9 +358,12 @@ static int meson_drv_bind_master(struct device *dev, bool has_components)
 	if (ret)
 		goto exit_afbcd;
 
-	ret = meson_overlay_create(priv);
-	if (ret)
-		goto exit_afbcd;
+	/* The video plane still depends on canvas */
+	if (!priv->linear_osd) {
+		ret = meson_overlay_create(priv);
+		if (ret)
+			goto exit_afbcd;
+	}
 
 	ret = meson_crtc_create(priv);
 	if (ret)
@@ -364,6 +393,8 @@ exit_afbcd:
 	if (priv->afbcd.ops)
 		priv->afbcd.ops->exit(priv);
 free_canvas_vd1_2:
+	if (priv->linear_osd)
+		goto free_drm;
 	meson_canvas_free(priv->canvas, priv->canvas_id_vd1_2);
 free_canvas_vd1_1:
 	meson_canvas_free(priv->canvas, priv->canvas_id_vd1_1);
@@ -539,6 +570,11 @@ static struct meson_drm_match_data meson_drm_g12a_data = {
 	.afbcd_ops = &meson_afbcd_g12a_ops,
 };
 
+static struct meson_drm_match_data meson_drm_s7d_data = {
+	.compat = VPU_COMPATIBLE_G12A,
+	.linear_osd = true,
+};
+
 static const struct of_device_id dt_match[] = {
 	{ .compatible = "amlogic,meson-gxbb-vpu",
 	  .data       = (void *)&meson_drm_gxbb_data },
@@ -548,6 +584,8 @@ static const struct of_device_id dt_match[] = {
 	  .data       = (void *)&meson_drm_gxm_data },
 	{ .compatible = "amlogic,meson-g12a-vpu",
 	  .data       = (void *)&meson_drm_g12a_data },
+	{ .compatible = "amlogic,s7d-vpu",
+	  .data       = (void *)&meson_drm_s7d_data },
 	{}
 };
 MODULE_DEVICE_TABLE(of, dt_match);

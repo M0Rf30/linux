@@ -34,6 +34,8 @@ enum {
 struct meson_drm_match_data {
 	enum vpu_compatible compat;
 	struct meson_afbcd_ops *afbcd_ops;
+	/* OSD reads linear memory without canvas; no HHI registers */
+	bool linear_osd;
 };
 
 struct meson_drm_soc_limits {
@@ -43,6 +45,7 @@ struct meson_drm_soc_limits {
 struct meson_drm {
 	struct device *dev;
 	enum vpu_compatible compat;
+	bool linear_osd;
 	void __iomem *io_base;
 	struct regmap *hhi;
 	int vsync_irq;

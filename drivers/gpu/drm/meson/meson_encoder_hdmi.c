@@ -116,6 +116,47 @@ static void meson_encoder_hdmi_set_vclk(struct meson_encoder_hdmi *encoder_hdmi,
 			 venc_freq, hdmi_freq, priv->venc.hdmi_use_enci);
 }
 
+/*
+ * The S7D transmitter takes RGB: convert the BT.709 limited range YCbCr of the
+ * video pipeline, to the RGB range that is the default for the mode.
+ */
+static void meson_encoder_hdmi_s7d_setup(struct meson_drm *priv,
+					 const struct drm_connector *connector,
+					 const struct drm_display_mode *mode)
+{
+	bool limited = connector->display_info.is_hdmi &&
+		       drm_default_rgb_quant_range(mode) == HDMI_QUANTIZATION_RANGE_LIMITED;
+	/* 3.10 fixed point: Y, Cr to R, Cb to G, Cr to G, Cb to B */
+	static const u32 full[] = { 0x4a8, 0x72c, 0x1f26, 0x1dde, 0x873 };
+	static const u32 lim[] = { 0x400, 0x629, 0x1f45, 0x1e2b, 0x743 };
+	const u32 *c = limited ? lim : full;
+	u32 offset = limited ? 64 : 0;
+
+	writel_relaxed(0xfc0 << 16 | 0xe00,
+		       priv->io_base + _REG(VPU_HDMI_MATRIX_PRE_OFFSET0_1));
+	writel_relaxed(0xe00, priv->io_base + _REG(VPU_HDMI_MATRIX_PRE_OFFSET2));
+	writel_relaxed(c[0] << 16, priv->io_base + _REG(VPU_HDMI_MATRIX_COEF00_01));
+	writel_relaxed(c[1] << 16 | c[0],
+		       priv->io_base + _REG(VPU_HDMI_MATRIX_COEF02_10));
+	writel_relaxed(c[2] << 16 | c[3],
+		       priv->io_base + _REG(VPU_HDMI_MATRIX_COEF11_12));
+	writel_relaxed(c[0] << 16 | c[4],
+		       priv->io_base + _REG(VPU_HDMI_MATRIX_COEF20_21));
+	writel_relaxed(0, priv->io_base + _REG(VPU_HDMI_MATRIX_COEF22));
+	writel_relaxed(offset << 16 | offset,
+		       priv->io_base + _REG(VPU_HDMI_MATRIX_OFFSET0_1));
+	writel_relaxed(offset, priv->io_base + _REG(VPU_HDMI_MATRIX_OFFSET2));
+
+	writel_relaxed(BIT(10) | BIT(4), priv->io_base + _REG(VPU_HDMI_DITH_CNTL));
+	writel_relaxed(VPU_HDMI_FMT_MATRIX_EN | VPU_HDMI_FMT_DNSMP_AVERAGE |
+		       VPU_HDMI_FMT_ROUND_10BIT,
+		       priv->io_base + _REG(VPU_HDMI_FMT_CTRL));
+	/* Swap the components into the order the transmitter expects */
+	writel_bits_relaxed(BIT(16) | VPU_HDMI_ENCP_DATA_TO_HDMI,
+			    BIT(16) | VPU_HDMI_ENCP_DATA_TO_HDMI,
+			    priv->io_base + _REG(VPU_HDMI_SETTING));
+}
+
 static enum drm_mode_status meson_encoder_hdmi_mode_valid(struct drm_bridge *bridge,
 					const struct drm_display_info *display_info,
 					const struct drm_display_mode *mode)
@@ -139,6 +180,10 @@ static enum drm_mode_status meson_encoder_hdmi_mode_valid(struct drm_bridge *bri
 	    !drm_mode_is_420_only(display_info, mode) &&
 	    !drm_mode_is_420_also(display_info, mode))
 		return MODE_BAD;
+
+	/* The transmitter bridge owns the clocks and checks their limits */
+	if (priv->linear_osd)
+		return meson_venc_hdmi_supported_mode(mode);
 
 	/* Check against non-VIC supported modes */
 	if (!vic) {
@@ -224,6 +269,17 @@ static void meson_encoder_hdmi_atomic_enable(struct drm_bridge *bridge,
 		yuv420_mode = true;
 	} else if (encoder_hdmi->output_bus_fmt == MEDIA_BUS_FMT_UYVY8_1X16)
 		ycrcb_map = VPU_HDMI_OUTPUT_CRYCB;
+
+	if (priv->linear_osd) {
+		/*
+		 * The encoder always runs at the pixel clock here. Asking for no
+		 * VIC avoids the per-VIC timings, some of which repeat pixels.
+		 */
+		meson_venc_hdmi_mode_set(priv, 0, VPU_HDMI_OUTPUT_CRYCB, false, mode);
+		meson_encoder_hdmi_s7d_setup(priv, connector, mode);
+		writel_relaxed(1, priv->io_base + _REG(ENCP_VIDEO_EN));
+		return;
+	}
 
 	/* VENC + VENC-DVI Mode setup */
 	meson_venc_hdmi_mode_set(priv, vic, ycrcb_map, yuv420_mode, mode);
@@ -453,7 +509,7 @@ int meson_encoder_hdmi_probe(struct meson_drm *priv)
 	drm_connector_attach_max_bpc_property(meson_encoder_hdmi->connector, 8, 8);
 
 	/* Handle this here until handled by drm_bridge_connector_init() */
-	meson_encoder_hdmi->connector->ycbcr_420_allowed = true;
+	meson_encoder_hdmi->connector->ycbcr_420_allowed = !priv->linear_osd;
 
 	pdev = of_find_device_by_node(remote);
 	of_node_put(remote);

@@ -488,8 +488,9 @@ void meson_viu_init(struct meson_drm *priv)
 		writel_relaxed(0, priv->io_base + _REG(VD2_BLEND_SRC_CTRL));
 		writel_relaxed(0,
 				priv->io_base + _REG(VIU_OSD_BLEND_DUMMY_DATA0));
-		writel_relaxed(0,
-				priv->io_base + _REG(VIU_OSD_BLEND_DUMMY_ALPHA));
+		/* On S7D this scales the OSD output: 1.0 in both fields */
+		writel_relaxed(priv->linear_osd ? 0x100 << 20 | 0x100 << 11 : 0,
+			       priv->io_base + _REG(VIU_OSD_BLEND_DUMMY_ALPHA));
 
 		writel_bits_relaxed(DOLBY_BYPASS_EN(0xc), DOLBY_BYPASS_EN(0xc),
 				    priv->io_base + _REG(DOLBY_PATH_CTRL));
