@@ -27,3 +27,13 @@ config DRM_MESON_DW_MIPI_DSI
 	default y if DRM_MESON
 	select DRM_DW_MIPI_DSI
 	select GENERIC_PHY_MIPI_DPHY
+
+config DRM_MESON_S7D_HDMI
+	tristate "HDMI transmitter support for Amlogic S7D"
+	depends on DRM_MESON
+	depends on HAVE_ARM_SMCCC
+	default y if DRM_MESON
+	help
+	  Choose this option to enable the HDMI output of the Amlogic S7D
+	  (S905X5M, S905A) SoCs, which do not use the Synopsys controller
+	  of the older Meson chips.
